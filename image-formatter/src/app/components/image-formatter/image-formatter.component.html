@@ -1,0 +1,287 @@
+<div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-8 px-4">
+  <div class="max-w-6xl mx-auto">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <h1 class="text-4xl font-bold text-gray-900 mb-2">Image Formatter</h1>
+      <p class="text-lg text-gray-600">Upload, resize, and convert your images with ease</p>
+    </div>
+
+    <!-- Main Content -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      
+      <!-- Left Column: Upload and Controls -->
+      <div class="space-y-6">
+        
+        <!-- Upload Area -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+          <h2 class="text-xl font-semibold text-gray-900 mb-4">Upload Image</h2>
+          
+          <!-- Drag and Drop Area -->
+          <div 
+            class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center transition-all duration-300 hover:border-primary-500 hover:bg-primary-50"
+            [class.drag-over]="isDragOver()"
+            (drop)="onDrop($event)"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)">
+            
+            <div class="space-y-4">
+              <div class="mx-auto w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center">
+                <svg class="w-8 h-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                </svg>
+              </div>
+              
+              <div>
+                <p class="text-lg font-medium text-gray-900">Drop your image here</p>
+                <p class="text-sm text-gray-500">or click to browse</p>
+              </div>
+              
+              <input 
+                type="file" 
+                accept="image/*" 
+                (change)="onFileSelected($event)"
+                class="hidden"
+                #fileInput>
+              
+              <button 
+                type="button"
+                (click)="fileInput.click()"
+                class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                Choose File
+              </button>
+              
+              <p class="text-xs text-gray-400">Supports JPG, PNG, WebP, GIF (max 10MB)</p>
+            </div>
+          </div>
+          
+          <!-- Original Image Info -->
+          @if (uploadedImage(); as uploaded) {
+            <div class="mt-4 p-4 bg-gray-50 rounded-lg">
+              <h3 class="font-medium text-gray-900 mb-2">Original Image</h3>
+              <div class="grid grid-cols-2 gap-4 text-sm text-gray-600">
+                <div>
+                  <span class="font-medium">Dimensions:</span> 
+                  {{ uploaded.originalWidth }} × {{ uploaded.originalHeight }}px
+                </div>
+                <div>
+                  <span class="font-medium">Size:</span> 
+                  {{ getFormattedSize(uploaded.originalSize) }}
+                </div>
+                <div class="col-span-2">
+                  <span class="font-medium">Name:</span> 
+                  {{ uploaded.file.name }}
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Processing Controls -->
+        @if (hasImage()) {
+          <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">Processing Options</h2>
+            
+            <form [formGroup]="imageForm" class="space-y-6">
+              
+              <!-- Dimensions -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Dimensions</label>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs text-gray-500 mb-1">Width (px)</label>
+                    <input 
+                      type="number" 
+                      formControlName="width"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      placeholder="Auto">
+                    @if (getFieldError('width'); as error) {
+                      <p class="mt-1 text-xs text-red-600">{{ error }}</p>
+                    }
+                  </div>
+                  <div>
+                    <label class="block text-xs text-gray-500 mb-1">Height (px)</label>
+                    <input 
+                      type="number" 
+                      formControlName="height"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      placeholder="Auto">
+                    @if (getFieldError('height'); as error) {
+                      <p class="mt-1 text-xs text-red-600">{{ error }}</p>
+                    }
+                  </div>
+                </div>
+                
+                <!-- Aspect Ratio Toggle -->
+                <div class="mt-3">
+                  <label class="flex items-center">
+                    <input 
+                      type="checkbox" 
+                      formControlName="maintainAspectRatio"
+                      class="rounded border-gray-300 text-primary-600 focus:ring-primary-500">
+                    <span class="ml-2 text-sm text-gray-700">Maintain aspect ratio</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Format Selection -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Output Format</label>
+                <div class="space-y-2">
+                  @for (format of formatOptions; track format.value) {
+                    <label class="flex items-start p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                      <input 
+                        type="radio" 
+                        [value]="format.value"
+                        formControlName="format"
+                        class="mt-1 text-primary-600 focus:ring-primary-500">
+                      <div class="ml-3">
+                        <div class="font-medium text-gray-900">{{ format.label }}</div>
+                        <div class="text-sm text-gray-500">{{ format.description }}</div>
+                      </div>
+                    </label>
+                  }
+                </div>
+              </div>
+
+              <!-- Quality Slider (for JPEG) -->
+              @if (imageForm.get('format')?.value === 'jpeg') {
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Quality: {{ imageForm.get('quality')?.value }}%
+                  </label>
+                  <input 
+                    type="range" 
+                    min="10" 
+                    max="100" 
+                    formControlName="quality"
+                    class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                  <div class="flex justify-between text-xs text-gray-500 mt-1">
+                    <span>Lower size</span>
+                    <span>Higher quality</span>
+                  </div>
+                </div>
+              }
+
+              <!-- Action Buttons -->
+              <div class="flex space-x-4">
+                <button 
+                  type="button"
+                  (click)="processImage()"
+                  [disabled]="!canProcess() || isProcessing()"
+                  class="flex-1 inline-flex justify-center items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                  @if (isProcessing()) {
+                    <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Processing...
+                  } @else {
+                    Convert Image
+                  }
+                </button>
+                
+                <button 
+                  type="button"
+                  (click)="resetImage()"
+                  class="px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                  Reset
+                </button>
+              </div>
+            </form>
+          </div>
+        }
+      </div>
+
+      <!-- Right Column: Preview -->
+      <div class="space-y-6">
+        
+        <!-- Original Image Preview -->
+        @if (uploadedImage(); as uploaded) {
+          <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">Original Image</h2>
+            <div class="relative bg-gray-100 rounded-lg overflow-hidden">
+              <img 
+                [src]="uploaded.originalDataUrl" 
+                [alt]="uploaded.file.name"
+                class="w-full h-auto max-h-96 object-contain">
+            </div>
+          </div>
+        }
+
+        <!-- Processed Image Preview -->
+        @if (processedImage(); as processed) {
+          <div class="bg-white rounded-xl shadow-lg p-6 animate-slide-up">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-xl font-semibold text-gray-900">Processed Image</h2>
+              <button 
+                (click)="downloadImage()"
+                [disabled]="!canDownload()"
+                class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                Download
+              </button>
+            </div>
+            
+            <div class="relative bg-gray-100 rounded-lg overflow-hidden mb-4">
+              <img 
+                [src]="processed.dataUrl" 
+                alt="Processed image"
+                class="w-full h-auto max-h-96 object-contain">
+            </div>
+            
+            <!-- Processed Image Info -->
+            <div class="p-4 bg-gray-50 rounded-lg">
+              <h3 class="font-medium text-gray-900 mb-2">Processed Image Info</h3>
+              <div class="grid grid-cols-2 gap-4 text-sm text-gray-600">
+                <div>
+                  <span class="font-medium">Dimensions:</span> 
+                  {{ processed.width }} × {{ processed.height }}px
+                </div>
+                <div>
+                  <span class="font-medium">Size:</span> 
+                  {{ getFormattedSize(processed.size) }}
+                </div>
+                <div>
+                  <span class="font-medium">Format:</span> 
+                  {{ imageForm.get('format')?.value?.toUpperCase() }}
+                </div>
+                @if (uploadedImage(); as uploaded) {
+                  <div>
+                    <span class="font-medium">Compression:</span> 
+                    {{ ((1 - processed.size / uploaded.originalSize) * 100).toFixed(1) }}%
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Messages -->
+    @if (errorMessage(); as error) {
+      <div class="fixed bottom-4 right-4 max-w-sm bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg shadow-lg animate-slide-up">
+        <div class="flex items-center">
+          <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+          </svg>
+          <span class="text-sm">{{ error }}</span>
+        </div>
+      </div>
+    }
+
+    @if (successMessage(); as success) {
+      <div class="fixed bottom-4 right-4 max-w-sm bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg shadow-lg animate-slide-up">
+        <div class="flex items-center">
+          <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+          </svg>
+          <span class="text-sm">{{ success }}</span>
+        </div>
+      </div>
+    }
+  </div>
+</div>
