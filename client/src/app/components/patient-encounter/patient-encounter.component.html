@@ -1,0 +1,8 @@
+<div class="encounter">
+  <h2>Medication Management</h2>
+  <app-medication-list (medicationAction)="handleMedicationAction($event)"></app-medication-list>
+  <h3>Audit Trail & Summary</h3>
+  <mat-list>
+    <mat-list-item *ngFor="let s of summaries">{{ s }}</mat-list-item>
+  </mat-list>
+</div>

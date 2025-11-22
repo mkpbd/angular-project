@@ -1,0 +1,23 @@
+<div class="medication-list">
+  <div class="header">
+    <button mat-raised-button color="primary" (click)="onAction('new')">+ New</button>
+  </div>
+  <div class="items" *ngIf="(medications || (meds$ | async)) as items">
+    <div class="item" *ngFor="let m of items" [ngClass]="riskClass(m)">
+      <div class="info">
+        <div class="name">{{ m.name }}</div>
+        <div class="df">{{ m.dosage }} • {{ m.frequency }}</div>
+        <span class="risk-badge" [ngClass]="{
+          high: m.riskTag === 'High',
+          moderate: m.riskTag === 'Moderate',
+          low: !m.riskTag || m.riskTag === 'Low'
+        }">{{ m.riskTag || (m.otc ? 'OTC' : 'Low') }}</span>
+      </div>
+      <div class="actions">
+        <button mat-stroked-button (click)="onAction('continue', m)">Continue</button>
+        <button mat-stroked-button color="accent" (click)="onAction('modify', m)">Modify</button>
+        <button mat-stroked-button color="warn" (click)="onAction('discontinue', m)">Discontinue</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,17 @@
+.medication-list .item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  border-left: 4px solid #ccc;
+  margin-bottom: 8px;
+}
+.medication-list .item.risk-high { border-left-color: #d32f2f; }
+.medication-list .item.risk-moderate { border-left-color: #fb8c00; }
+.medication-list .item.risk-low { border-left-style: dashed; border-left-color: #9e9e9e; }
+.medication-list .info .name { font-weight: 600; }
+.medication-list .actions button { margin-left: 8px; }
+.risk-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; background: #eee; }
+.risk-badge.high { background: #ffcdd2; }
+.risk-badge.moderate { background: #ffe0b2; }
+.risk-badge.low { background: #e0e0e0; }
